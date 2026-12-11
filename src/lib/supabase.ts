@@ -10,3 +10,6 @@ export const supabase: SupabaseClient | null =
     : null
 
 export const isSupabaseConfigured = supabase !== null
+
+/** Nút "Đăng nhập bằng Google" chỉ hiện khi đặt VITE_ENABLE_GOOGLE_LOGIN=true (cần cấu hình Google trong Supabase trước). */
+export const isGoogleLoginEnabled = isSupabaseConfigured && import.meta.env.VITE_ENABLE_GOOGLE_LOGIN === 'true'

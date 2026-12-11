@@ -27,13 +27,14 @@ Bạn cần: một tài khoản [GitHub](https://github.com), [Supabase](https:/
 3. **Bật đăng nhập bằng email (magic link):**
    - Menu **Authentication** → **Sign In / Providers** → mục **Email**: đảm bảo đang bật (*Enabled*). Mặc định đã bật sẵn.
    - Lưu ý: gói miễn phí giới hạn số email gửi mỗi giờ (vài email). Đủ dùng cá nhân; nếu cần nhiều hơn hãy cấu hình SMTP riêng trong *Authentication → Emails → SMTP Settings*.
-4. **Bật đăng nhập bằng Google:**
+4. **Bật đăng nhập bằng Google (tuỳ chọn – có thể bỏ qua, app vẫn đăng nhập bằng email):**
    1. Vào <https://console.cloud.google.com> → tạo một project mới (hoặc chọn project có sẵn).
    2. Vào **APIs & Services → OAuth consent screen** (hoặc *Google Auth Platform*): chọn *External*, điền tên app, email hỗ trợ → lưu. Ở phần *Audience / Test users* bấm **Publish app** (hoặc thêm email của bạn vào danh sách test users).
    3. Vào **APIs & Services → Credentials → Create credentials → OAuth client ID** → loại *Web application*.
    4. Mục **Authorized redirect URIs** điền: `https://<project-ref>.supabase.co/auth/v1/callback` (lấy đúng link này trong Supabase: *Authentication → Sign In / Providers → Google*, ô **Callback URL**).
    5. Bấm **Create**, copy **Client ID** và **Client secret**.
    6. Quay lại Supabase → *Authentication → Sign In / Providers → Google* → bật **Enable**, dán Client ID và Client secret → **Save**.
+   7. Thêm biến môi trường `VITE_ENABLE_GOOGLE_LOGIN=true` (trong `.env` và trên Vercel) để hiện nút **“Đăng nhập bằng Google”**. Mặc định nút này bị ẩn.
 5. **Lấy URL và anon key:**
    - Bấm nút **Connect** ở đầu trang project (hoặc *Project Settings → API / Data API*).
    - Copy **Project URL** (dạng `https://abcxyz.supabase.co`) và **anon public key** (chuỗi dài bắt đầu bằng `eyJ...`, hoặc *publishable key* `sb_publishable_...`).
@@ -95,6 +96,7 @@ npm run preview   # xem thử bản build (có PWA/offline)
 4. Vercel tự nhận ra Vite (Build Command `npm run build`, Output Directory `dist`). Mở mục **Environment Variables**, thêm:
    - `VITE_SUPABASE_URL` = Project URL
    - `VITE_SUPABASE_ANON_KEY` = anon key
+   - (tuỳ chọn) `VITE_ENABLE_GOOGLE_LOGIN` = `true` nếu đã bật đăng nhập Google ở Bước 1.4
 5. Bấm **Deploy**. Xong sẽ có domain dạng `https://hoc-pinyin-xxxx.vercel.app`.
 
 > Nếu sửa biến môi trường sau khi đã deploy, cần vào *Deployments → … → Redeploy* để áp dụng (biến `VITE_*` được gắn vào lúc build).
