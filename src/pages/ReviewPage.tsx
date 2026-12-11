@@ -3,9 +3,11 @@ import { Play } from 'lucide-react'
 import { useWords } from '../contexts/WordsContext'
 import EmptyState from '../components/EmptyState'
 import PracticeSession from '../components/PracticeSession'
+import PracticeModePicker from '../components/PracticeModePicker'
 import SpeakButton from '../components/SpeakButton'
 import { formatRelative, reviewPriority } from '../lib/words'
 import type { Word } from '../storage/types'
+import { HanziText, PinyinText } from '../components/PinyinText'
 
 const SIZES = [10, 20, 30, 50]
 
@@ -33,6 +35,7 @@ export default function ReviewPage() {
             Ưu tiên các từ bạn hay sai và các từ lâu rồi chưa ôn. Kết quả được cập nhật sau mỗi lượt luyện.
           </p>
         </div>
+        <PracticeModePicker />
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-slate-600">Số từ:</span>
           {SIZES.map((n) => (
@@ -71,8 +74,8 @@ export default function ReviewPage() {
                 <tr key={w.id}>
                   <td className="px-4 py-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-han text-2xl">{w.hanzi}</span>
-                      <span className="text-red-600">{w.pinyin}</span>
+                      <HanziText className="text-2xl" hanzi={w.hanzi} pinyin={w.pinyin} />
+                      <PinyinText text={w.pinyin} />
                       <SpeakButton text={w.hanzi} className="p-1" size={14} />
                     </div>
                     <div className="text-slate-500 sm:hidden">{w.meaning_vi}</div>

@@ -1,13 +1,13 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BookOpen, CloudOff, Cloud, Keyboard, List, RefreshCw, Repeat, Settings, Upload, AlertTriangle, HardDrive } from 'lucide-react'
+import { BookOpen, CloudOff, Cloud, Keyboard, List, RefreshCw, Repeat, Settings, AlertTriangle, HardDrive, AudioLines } from 'lucide-react'
 import { useWords } from '../contexts/WordsContext'
 
 const NAV = [
   { to: '/hoc', label: 'Học', icon: BookOpen },
   { to: '/luyen-tap', label: 'Luyện tập', icon: Keyboard },
   { to: '/on-tap', label: 'Ôn tập', icon: Repeat },
+  { to: '/phat-am', label: 'Phát âm', icon: AudioLines },
   { to: '/tu-vung', label: 'Từ vựng', icon: List },
-  { to: '/nhap', label: 'Nhập', icon: Upload },
   { to: '/cai-dat', label: 'Cài đặt', icon: Settings },
 ]
 

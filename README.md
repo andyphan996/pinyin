@@ -2,9 +2,11 @@
 
 Ứng dụng học từ vựng tiếng Trung theo phương pháp **pinyin**, giao diện tiếng Việt.
 
-- **Học**: flashcard chữ Hán to, pinyin, nghĩa; phát âm (giọng zh-CN); animation thứ tự nét viết.
-- **Luyện tập**: nhìn nghĩa tiếng Việt → gõ pinyin → Enter. Đúng thì hiện chữ Hán và tự phát âm, sai thì cho thử lại.
+- **Học**: flashcard chữ Hán to, pinyin, nghĩa; phát âm (giọng zh-CN); animation thứ tự nét viết. Chọn mức hỗ trợ: hiện hết / ẩn pinyin / ẩn nghĩa / chỉ chữ Hán.
+- **Luyện tập**: 3 kiểu – nhìn **nghĩa**, nhìn **chữ Hán**, hoặc chỉ **nghe** → gõ pinyin → Enter. Sai thanh điệu thì báo rõ “đúng âm, sai thanh ở âm tiết nào”.
 - **Ôn tập**: tự ưu tiên các từ hay sai hoặc lâu chưa ôn.
+- **Phát âm**: luyện nghe thanh điệu theo cặp (thống kê mẫu thanh hay nhầm), bảng pinyin bấm để nghe 4 thanh với chữ ví dụ.
+- **Tô màu thanh điệu** cho pinyin và chữ Hán: 1 đỏ · 2 cam · 3 xanh lá · 4 xanh dương · nhẹ xám (tắt được trong Cài đặt).
 - **Nhập từ vựng**: kéo thả file `.xlsx`/`.csv` hoặc dán link Google Sheets. App tự nhận diện cột, tự sinh pinyin còn thiếu, có bước xem trước để sửa.
 - Đăng nhập bằng email (magic link) hoặc Google, đồng bộ nhiều thiết bị qua Supabase. **Dùng được khi mất mạng**, có mạng lại thì tự đồng bộ.
 - Cài lên màn hình chính điện thoại (PWA).
@@ -124,7 +126,7 @@ Nếu bỏ qua bước này, bấm link trong email hoặc đăng nhập Google 
 
 ### File từ vựng
 
-Bấm **“Tải file mẫu”** ở trang *Nhập* để có file `.xlsx` mẫu. Các cột:
+Vào **Từ vựng → Nhập file**, bấm **“Tải file mẫu”** để có file `.xlsx` mẫu. Các cột:
 
 | Hán tự | Pinyin | Nghĩa tiếng Việt | Bài học |
 |---|---|---|---|
@@ -140,7 +142,7 @@ Bấm **“Tải file mẫu”** ở trang *Nhập* để có file `.xlsx` mẫu
 ### Google Sheets
 
 1. Mở bảng tính → **Chia sẻ** → *Quyền truy cập chung*: **Bất kỳ ai có đường liên kết** – vai trò **Người xem**.
-2. Copy link trên thanh địa chỉ (nên mở đúng tab sheet cần lấy, link sẽ có `#gid=...`) → dán vào trang *Nhập*.
+2. Copy link trên thanh địa chỉ (nên mở đúng tab sheet cần lấy, link sẽ có `#gid=...`) → dán vào trang **Từ vựng → Nhập file**.
 3. App tải dữ liệu qua endpoint `gviz/tq?tqx=out:csv`. Nếu Google cho phép tải cả file, app sẽ hiện danh sách sheet để chọn; nếu không, bạn có thể gõ tên tab để tải sheet khác.
 4. Nếu báo lỗi quyền truy cập: kiểm tra lại bước 1, hoặc vào *Tệp → Tải xuống → Microsoft Excel (.xlsx)* rồi kéo thả file vào app.
 
@@ -167,6 +169,7 @@ node scripts/build-ime-dict.mjs /tmp/jieba-dict.txt
 | Phím | Tác dụng |
 |---|---|
 | `Enter` | Kiểm tra / sang dòng tiếp theo |
+| `Shift + Enter` | Nghe lại (hữu ích ở kiểu luyện *Nghe → Pinyin*) |
 | `Ctrl + Enter` (`⌘ + Enter`) | Xem đáp án (tính là sai) |
 | `↑` `↓` | Di chuyển giữa các dòng |
 | `Alt + V` | Xem nét viết của từ đã trả lời |
@@ -179,6 +182,14 @@ Quy tắc chấm pinyin:
 - **Cài đặt → “Bắt buộc đúng thanh điệu”**: tắt thì chỉ so phần chữ cái (`nihao` = `nǐ hǎo`).
 - Nếu ô pinyin trong dữ liệu có nhiều cách đọc ngăn bởi `/` (vd `yī / yí`), gõ cách nào cũng đúng.
 
+Khi đúng chữ cái nhưng sai thanh, app báo cụ thể âm tiết sai thanh (hoặc nhắc nếu bạn quên gõ thanh). Khi tắt “Bắt buộc đúng thanh điệu”, câu trả lời vẫn được tính đúng nhưng có dòng lưu ý thanh điệu.
+
+Kiểu luyện *Nghe → Pinyin* và trang *Phát âm* cần giọng đọc tiếng Trung của máy (Web Speech API). Nếu máy chưa có, app sẽ hiện hướng dẫn cài thêm giọng đọc cho Windows/Android/iPhone.
+
+### Luyện nghe thanh điệu
+
+Trang **Phát âm → Luyện nghe thanh điệu**: nghe một từ, bấm (hoặc gõ phím `1`–`5`, `5` = thanh nhẹ) thanh của từng âm tiết. Nguồn từ có thể là từ vựng của bạn hoặc ~4.000 từ thông dụng. App thống kê độ chính xác theo mẫu thanh (vd `3+4`); bật **“Chỉ luyện mẫu thanh yếu”** để tập trung vào các cặp đúng dưới 80%. Chấm theo thanh viết trong pinyin (không tính biến điệu như 3+3 → 2+3).
+
 Thống kê: mỗi từ được tính **đúng** nếu trả lời đúng ngay lần đầu, ngược lại tính **sai**. Trang *Ôn tập* ưu tiên từ có tỉ lệ sai cao và lâu chưa ôn.
 
 ---
@@ -189,6 +200,8 @@ Thống kê: mỗi từ được tính **đúng** nếu trả lời đúng ngay 
 src/
   lib/
     pinyin.ts          # chuyển số → dấu, so khớp pinyin, sinh pinyin, chữ đa âm
+    tones.ts           # tách âm tiết + thanh điệu, phản hồi sai thanh, màu thanh
+    ime.ts             # bộ gõ pinyin → chữ Hán
     importer.ts        # đọc xlsx/csv, nhận diện cột, tạo dòng xem trước, file mẫu
     googleSheets.ts    # chuyển link Google Sheets → CSV (gviz), xử lý lỗi quyền
     words.ts           # bài học, xáo trộn, điểm ưu tiên ôn tập, xuất Excel
