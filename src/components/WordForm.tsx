@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { generatePinyin, normalizeStoredPinyin, findPolyphonic, containsHan } from '../lib/pinyin'
 import type { Word, WordContent } from '../storage/types'
 import { useWords } from '../contexts/WordsContext'
+import { splitLatinTail } from '../lib/ime'
+import HanziInput from './HanziInput'
 
 /** Form thêm/sửa 1 từ. Gõ chữ Hán sẽ tự điền pinyin (nếu chưa sửa tay). */
 export default function WordForm({
@@ -23,16 +25,19 @@ export default function WordForm({
   const [pinyinTouched, setPinyinTouched] = useState(!!initial)
   const [error, setError] = useState<string | null>(null)
 
-  const poly = !pinyinTouched && hanzi ? findPolyphonic(hanzi) : []
+  // Phần chữ Hán thật (bỏ phần pinyin đang gõ dở trong bộ gõ)
+  const hanziOnly = splitLatinTail(hanzi).head
+  const poly = !pinyinTouched && hanziOnly ? findPolyphonic(hanziOnly) : []
   const duplicate = existing.find((w) => w.hanzi === hanzi.trim() && w.id !== initial?.id)
 
   const onHanzi = (v: string) => {
     setHanzi(v)
-    if (!pinyinTouched) setPinyin(generatePinyin(v))
+    if (!pinyinTouched) setPinyin(generatePinyin(splitLatinTail(v).head))
   }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (splitLatinTail(hanzi).tail) return setError('Ô Hán tự còn phần pinyin chưa chọn chữ – hãy chọn trong danh sách gợi ý.')
     if (!containsHan(hanzi)) return setError('Vui lòng nhập chữ Hán.')
     const p = normalizeStoredPinyin(pinyin)
     if (!p) return setError('Vui lòng nhập pinyin.')
@@ -44,7 +49,7 @@ export default function WordForm({
     <form onSubmit={submit} className="space-y-3">
       <div>
         <label className="label" htmlFor="f-hanzi">Hán tự</label>
-        <input id="f-hanzi" className="input font-han !text-2xl" value={hanzi} onChange={(e) => onHanzi(e.target.value)} autoFocus lang="zh-CN" />
+        <HanziInput id="f-hanzi" className="!text-2xl" value={hanzi} onChange={onHanzi} autoFocus showHint />
         {duplicate && <p className="mt-1 text-xs text-amber-600">Từ này đã có trong danh sách ({duplicate.meaning_vi}).</p>}
       </div>
       <div>
@@ -54,10 +59,11 @@ export default function WordForm({
           className={`input ${poly.length ? 'bg-yellow-50 border-yellow-300' : ''}`}
           value={pinyin}
           onChange={(e) => {
-            setPinyin(e.target.value)
-            setPinyinTouched(true)
+            const v = e.target.value
+            setPinyinTouched(v.trim() !== '')
+            setPinyin(v.trim() === '' ? '' : v)
           }}
-          onBlur={() => setPinyin((p) => normalizeStoredPinyin(p))}
+          onBlur={() => setPinyin((p) => normalizeStoredPinyin(p) || generatePinyin(hanziOnly))}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}

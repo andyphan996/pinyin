@@ -116,7 +116,7 @@ export default function LearnPage() {
               <ChevronLeft size={18} /> Trước
             </button>
             <span className="text-sm text-slate-500">
-              {index + 1} / {list.length}
+              {Math.min(index, list.length - 1) + 1} / {list.length}
             </span>
             <button type="button" className="btn-primary" onClick={() => go(1)}>
               Sau <ChevronRight size={18} />

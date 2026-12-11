@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Link2, Loader2, Trash2, Download, RotateCcw } from 'lucide-react'
 import { useWords } from '../contexts/WordsContext'
+import HanziInput from '../components/HanziInput'
 import {
   detectColumns,
   downloadTemplate,
@@ -504,11 +505,10 @@ export default function ImportPage() {
                       <tr key={d.key} className={hasError ? 'bg-red-50' : a.inFile ? 'bg-slate-50 text-slate-400' : ''}>
                         <td className="px-2 py-1.5 text-xs text-slate-400">{d.sourceRow}</td>
                         <td className="px-2 py-1.5">
-                          <input
-                            className={`input font-han !text-lg ${!d.hanzi || hasError && d.errors.some((e) => e.includes('Hán')) ? 'border-red-300' : ''}`}
+                          <HanziInput
+                            className={`!text-lg ${!d.hanzi || hasError && d.errors.some((e) => e.includes('Hán')) ? 'border-red-300' : ''}`}
                             value={d.hanzi}
-                            onChange={(e) => updateDraft(d.key, 'hanzi', e.target.value)}
-                            lang="zh-CN"
+                            onChange={(v) => updateDraft(d.key, 'hanzi', v)}
                           />
                           {d.polyphonic.length > 0 && (
                             <div className="font-han mt-0.5 text-base" title="Chữ đa âm – pinyin tự sinh có thể sai">

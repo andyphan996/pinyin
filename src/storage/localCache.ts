@@ -8,6 +8,7 @@ export interface CacheData {
 }
 
 const PREFIX = 'hocpinyin:cache:v1:'
+export const cacheKey = (userId: string) => PREFIX + userId
 
 export const emptyQueue = (): PendingQueue => ({ upserts: {}, deletes: [], stats: {} })
 

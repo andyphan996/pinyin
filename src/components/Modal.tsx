@@ -17,13 +17,14 @@ export default function Modal({
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // Bỏ qua nếu ô nhập bên trong đã xử lý Esc (vd bộ gõ đang mở gợi ý)
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         e.stopPropagation()
         onClose()
       }
     }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
   if (!open) return null
   return (
