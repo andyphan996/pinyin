@@ -5,6 +5,7 @@ import { useSettings } from '../contexts/SettingsContext'
 import LessonSelect from '../components/LessonSelect'
 import EmptyState from '../components/EmptyState'
 import PracticeSession from '../components/PracticeSession'
+import PracticeModePicker from '../components/PracticeModePicker'
 import { ALL_LESSONS, filterByLesson, shuffle } from '../lib/words'
 import type { Word } from '../storage/types'
 
@@ -26,7 +27,7 @@ export default function PracticePage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-xl">
       <form
         className="card space-y-5 p-6"
         onSubmit={(e) => {
@@ -36,8 +37,9 @@ export default function PracticePage() {
       >
         <div>
           <h1 className="text-xl font-semibold">Luyện tập pinyin</h1>
-          <p className="mt-1 text-sm text-slate-500">Nhìn nghĩa tiếng Việt, gõ pinyin rồi bấm Enter để kiểm tra.</p>
+          <p className="mt-1 text-sm text-slate-500">Gõ pinyin rồi bấm Enter để kiểm tra.</p>
         </div>
+        <PracticeModePicker />
         <div>
           <label className="label">Bài học</label>
           <LessonSelect value={lesson} onChange={setLesson} />

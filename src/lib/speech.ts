@@ -30,3 +30,20 @@ export function speak(text: string, rate = 0.85) {
   if (zhVoice) u.voice = zhVoice
   speechSynthesis.speak(u)
 }
+
+/** Máy có giọng đọc tiếng Trung không? (đợi danh sách giọng tải xong, tối đa ~1,5 giây) */
+export function hasChineseVoice(): Promise<boolean> {
+  if (!speechSupported) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    const check = () => {
+      zhVoice = pickVoice()
+      return zhVoice !== null
+    }
+    if (speechSynthesis.getVoices().length) return resolve(check())
+    const t = setTimeout(() => resolve(check()), 1500)
+    speechSynthesis.addEventListener?.('voiceschanged', () => {
+      clearTimeout(t)
+      resolve(check())
+    }, { once: true })
+  })
+}

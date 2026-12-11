@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, Eye, RotateCcw, X, ArrowLeft, Trophy } from 'lucide-react'
+import { Check, Eye, RotateCcw, X, ArrowLeft, Trophy, Volume2 } from 'lucide-react'
 import type { Word } from '../storage/types'
 import { useWords } from '../contexts/WordsContext'
-import { useSettings } from '../contexts/SettingsContext'
-import { matchPinyin } from '../lib/pinyin'
+import { useSettings, type PracticeMode } from '../contexts/SettingsContext'
+import { checkAnswer, TONE_NAMES, type Syllable } from '../lib/tones'
 import { speak } from '../lib/speech'
 import { shuffle } from '../lib/words'
 import Modal from './Modal'
 import HanziStroke from './HanziStroke'
 import SpeakButton from './SpeakButton'
+import { HanziText, PinyinText } from './PinyinText'
+import VoiceWarning from './VoiceWarning'
 
 type Status = 'pending' | 'wrong' | 'correct' | 'revealed'
 
@@ -19,13 +21,20 @@ interface Item {
   /** đã sai ít nhất 1 lần hoặc đã xem đáp án */
   mistake: boolean
   attempts: number
+  /** phản hồi khi đúng âm nhưng sai thanh (hoặc lưu ý thanh khi không bắt buộc thanh) */
+  toneIssue?: { expected: Syllable; got: Syllable }[]
+  toneIssueKind?: 'error' | 'note'
 }
+
+const PROMPT_LABEL: Record<PracticeMode, string> = { meaning: 'Tiếng Việt', hanzi: 'Chữ Hán', listen: 'Nghe' }
+const ANSWER_LABEL: Record<PracticeMode, string> = { meaning: 'Chữ Hán', hanzi: 'Nghĩa', listen: 'Đáp án' }
 
 const makeItems = (words: Word[]): Item[] => words.map((word) => ({ word, input: '', status: 'pending', mistake: false, attempts: 0 }))
 
 export default function PracticeSession({ words, onExit, title = 'Luyện tập' }: { words: Word[]; onExit: () => void; title?: string }) {
   const { repo } = useWords()
   const { settings, update } = useSettings()
+  const mode = settings.practiceMode
   const [items, setItems] = useState<Item[]>(() => makeItems(words))
   const [round, setRound] = useState(1)
   const [strokeWord, setStrokeWord] = useState<Word | null>(null)
@@ -71,14 +80,26 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
       return
     }
     if (!it.input.trim()) return
-    if (matchPinyin(it.input, it.word.pinyin, settings.requireTones)) {
-      setItem(idx, { status: 'correct', attempts: it.attempts + 1 })
+    const res = checkAnswer(it.input, it.word.pinyin, settings.requireTones)
+    if (res.kind === 'correct') {
+      setItem(idx, {
+        status: 'correct',
+        attempts: it.attempts + 1,
+        toneIssue: res.toneNote?.length ? res.toneNote : undefined,
+        toneIssueKind: res.toneNote?.length ? 'note' : undefined,
+      })
       repo.recordResults([{ id: it.word.id, correct: !it.mistake }])
       if (settings.autoSpeak) speak(it.word.hanzi, settings.speechRate)
       // chuyển xuống dòng tiếp theo chưa làm
       setTimeout(() => focusNext(idx), 0)
     } else {
-      setItem(idx, { status: 'wrong', mistake: true, attempts: it.attempts + 1 })
+      setItem(idx, {
+        status: 'wrong',
+        mistake: true,
+        attempts: it.attempts + 1,
+        toneIssue: res.kind === 'tone' ? res.wrong : undefined,
+        toneIssueKind: res.kind === 'tone' ? 'error' : undefined,
+      })
       setShake(idx)
       setTimeout(() => setShake(null), 400)
       inputs.current[idx]?.select()
@@ -95,7 +116,10 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
   }
 
   const onKeyDown = (idx: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (e.key === 'Enter' && e.shiftKey) {
+      e.preventDefault()
+      speak(items[idx].word.hanzi, settings.speechRate)
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
       reveal(idx)
     } else if (e.key === 'Enter') {
@@ -170,7 +194,7 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
                     {word.hanzi}
                   </button>
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium text-red-600">{word.pinyin}</div>
+                    <PinyinText text={word.pinyin} className="font-medium" />
                     <div className="truncate text-sm text-slate-600">{word.meaning_vi}</div>
                   </div>
                   <SpeakButton text={word.hanzi} />
@@ -207,15 +231,16 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
           Bắt buộc đúng thanh điệu
         </label>
       </div>
+      {mode === 'listen' && <VoiceWarning />}
       <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
         <div className="h-full bg-red-500 transition-all" style={{ width: `${(doneCount / items.length) * 100}%` }} />
       </div>
 
       <div className="card overflow-hidden">
         <div className="hidden grid-cols-[1.3fr_1fr_1fr] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase sm:grid">
-          <div>Tiếng Việt</div>
+          <div>{PROMPT_LABEL[mode]}</div>
           <div>Pinyin (bạn gõ)</div>
-          <div>Chữ Hán</div>
+          <div>{ANSWER_LABEL[mode]}</div>
         </div>
         <ul className="divide-y divide-slate-100">
           {items.map((it, idx) => {
@@ -227,10 +252,36 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
                   done ? 'bg-slate-50/50' : ''
                 }`}
               >
-                <div className="col-span-2 text-base text-slate-800 sm:col-span-1">
-                  <span className="mr-2 text-xs text-slate-400">{idx + 1}.</span>
-                  {it.word.meaning_vi}
+                <div className="col-span-2 flex items-center gap-2 text-base text-slate-800 sm:col-span-1">
+                  <span className="text-xs text-slate-400">{idx + 1}.</span>
+                  {mode === 'meaning' && it.word.meaning_vi}
+                  {mode === 'hanzi' &&
+                    (done ? (
+                      <button type="button" tabIndex={-1} onClick={() => setStrokeWord(it.word)} title="Bấm để xem nét viết" className="hover:opacity-70">
+                        <HanziText hanzi={it.word.hanzi} pinyin={it.word.pinyin} className="text-4xl" />
+                      </button>
+                    ) : (
+                      <span className="font-han text-4xl">{it.word.hanzi}</span>
+                    ))}
+                  {mode === 'listen' && (
+                    <>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        className="btn-secondary px-3 py-1.5"
+                        onClick={() => {
+                          speak(it.word.hanzi, settings.speechRate)
+                          inputs.current[idx]?.focus()
+                        }}
+                        title="Nghe lại (Shift+Enter)"
+                      >
+                        <Volume2 size={16} /> Nghe
+                      </button>
+                      {done && <span className="text-sm text-slate-600">{it.word.meaning_vi}</span>}
+                    </>
+                  )}
                 </div>
+                <div>
                 <div className={`flex items-center gap-1 ${shake === idx ? 'animate-[shake_0.35s]' : ''}`}>
                   <div className="relative flex-1">
                     <input
@@ -243,12 +294,16 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
                       placeholder={done ? '' : 'gõ pinyin, Enter'}
                       onChange={(e) => setItem(idx, { input: e.target.value, status: it.status === 'wrong' ? 'pending' : it.status })}
                       onKeyDown={(e) => onKeyDown(idx, e)}
+                      onFocus={() => {
+                        // Chế độ nghe: tự phát âm khi tới dòng chưa làm
+                        if (mode === 'listen' && !resolved(items[idx].status)) speak(it.word.hanzi, settings.speechRate)
+                      }}
                       autoComplete="off"
                       autoCorrect="off"
                       autoCapitalize="off"
                       spellCheck={false}
                       enterKeyHint="next"
-                      aria-label={`Pinyin cho "${it.word.meaning_vi}"`}
+                      aria-label={mode === 'meaning' ? `Pinyin cho "${it.word.meaning_vi}"` : `Pinyin cho từ số ${idx + 1}`}
                     />
                     <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2">
                       {it.status === 'correct' && <Check size={18} className="text-emerald-600" />}
@@ -269,20 +324,27 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
                     </button>
                   )}
                 </div>
+                {it.toneIssue && (it.status === 'wrong' || it.status === 'correct') && (
+                  <ToneFeedback issues={it.toneIssue} kind={it.toneIssueKind!} />
+                )}
+                </div>
                 <div className="flex min-h-[3.5rem] items-center gap-2 sm:min-h-[4rem]">
                   {done ? (
                     <>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        className="font-han text-5xl leading-none text-slate-900 hover:text-red-600 sm:text-6xl"
-                        onClick={() => setStrokeWord(it.word)}
-                        title="Bấm để xem nét viết"
-                      >
-                        {it.word.hanzi}
-                      </button>
+                      {mode !== 'hanzi' && (
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          className="text-5xl leading-none text-slate-900 hover:opacity-70 sm:text-6xl"
+                          onClick={() => setStrokeWord(it.word)}
+                          title="Bấm để xem nét viết"
+                        >
+                          <HanziText hanzi={it.word.hanzi} pinyin={it.word.pinyin} />
+                        </button>
+                      )}
                       <div className="flex flex-col">
-                        <span className="font-medium text-red-600">{it.word.pinyin}</span>
+                        <PinyinText text={it.word.pinyin} className={mode === 'hanzi' ? 'text-lg font-medium' : 'font-medium'} />
+                        {mode === 'hanzi' && <span className="text-sm text-slate-600">{it.word.meaning_vi}</span>}
                         <SpeakButton text={it.word.hanzi} className="-ml-2 self-start p-1" size={16} />
                       </div>
                     </>
@@ -296,14 +358,14 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
         </ul>
       </div>
       <p className="hidden text-center text-xs text-slate-400 sm:block">
-        Enter: kiểm tra / sang dòng tiếp · Ctrl+Enter: xem đáp án · ↑ ↓: di chuyển · Alt+V: nét viết
+        Enter: kiểm tra / sang dòng tiếp · Ctrl+Enter: xem đáp án · Shift+Enter: nghe · ↑ ↓: di chuyển · Alt+V: nét viết
       </p>
 
       <Modal open={!!strokeWord} onClose={() => setStrokeWord(null)} title={`Nét viết: ${strokeWord?.hanzi ?? ''}`} wide>
         {strokeWord && (
           <div className="space-y-3 text-center">
             <div>
-              <span className="text-xl font-medium text-red-600">{strokeWord.pinyin}</span>
+              <PinyinText text={strokeWord.pinyin} className="text-xl font-medium" />
               <span className="ml-2 text-slate-600">{strokeWord.meaning_vi}</span>
             </div>
             <HanziStroke text={strokeWord.hanzi} size={strokeWord.hanzi.length > 2 ? 110 : 150} />
@@ -311,5 +373,39 @@ export default function PracticeSession({ words, onExit, title = 'Luyện tập'
         )}
       </Modal>
     </div>
+  )
+}
+
+/** Dòng phản hồi về thanh điệu dưới ô nhập. */
+function ToneFeedback({ issues, kind }: { issues: { expected: Syllable; got: Syllable }[]; kind: 'error' | 'note' }) {
+  const name = (x: Syllable) => x.base.replace(/v/g, 'ü')
+  if (kind === 'note') {
+    return (
+      <p className="mt-1 text-xs text-amber-600">
+        Đúng – lưu ý thanh điệu:{' '}
+        {issues.map((w, k) => (
+          <span key={k}>
+            {k > 0 && ', '}
+            <b>{w.expected.text}</b> ({TONE_NAMES[w.expected.tone]})
+          </span>
+        ))}
+      </p>
+    )
+  }
+  // Gõ thiếu hẳn thanh điệu (vd "nihao")
+  if (issues.length > 1 && issues.every((w) => w.got.tone === 5)) {
+    return <p className="mt-1 text-xs text-red-600">Đúng âm nhưng thiếu thanh điệu – gõ thêm số (vd ni3hao3) hoặc dấu.</p>
+  }
+  return (
+    <p className="mt-1 text-xs text-red-600">
+      Đúng âm, sai thanh điệu
+      {issues.length > 0 && ' ở: '}
+      {issues.map((w, k) => (
+        <span key={k}>
+          {k > 0 && ', '}
+          <b>{name(w.got)}</b> (bạn gõ {TONE_NAMES[w.got.tone]})
+        </span>
+      ))}
+    </p>
   )
 }

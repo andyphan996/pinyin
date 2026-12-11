@@ -5,6 +5,8 @@ import { useWords } from '../contexts/WordsContext'
 import { speak, speechSupported } from '../lib/speech'
 import { loadCache, clearCache } from '../storage/localCache'
 import { exportWordsXlsx } from '../lib/words'
+import { ToneLegend } from '../components/PinyinText'
+import VoiceWarning from '../components/VoiceWarning'
 
 function Toggle({ checked, onChange, label, desc }: { checked: boolean; onChange: (v: boolean) => void; label: string; desc?: string }) {
   return (
@@ -41,6 +43,15 @@ export default function SettingsPage() {
           checked={settings.requireTones}
           onChange={(v) => update({ requireTones: v })}
         />
+        <div className="pb-3">
+          <Toggle
+            label="Tô màu theo thanh điệu"
+            desc="Pinyin và chữ Hán được tô màu theo thanh, giúp nhớ thanh điệu bằng mắt."
+            checked={settings.toneColors}
+            onChange={(v) => update({ toneColors: v })}
+          />
+          {settings.toneColors && <ToneLegend />}
+        </div>
         <Toggle
           label="Tự phát âm khi trả lời đúng"
           checked={settings.autoSpeak}
@@ -65,7 +76,9 @@ export default function SettingsPage() {
               Nghe thử
             </button>
           </div>
-          {!speechSupported && <p className="mt-1 text-sm text-amber-600">Trình duyệt này không hỗ trợ phát âm.</p>}
+          <div className="mt-2">
+            <VoiceWarning />
+          </div>
         </div>
       </section>
 

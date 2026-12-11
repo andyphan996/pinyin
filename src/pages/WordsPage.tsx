@@ -9,6 +9,7 @@ import SpeakButton from '../components/SpeakButton'
 import { ALL_LESSONS, exportWordsXlsx, filterByLesson } from '../lib/words'
 import { stripTones } from '../lib/pinyin'
 import type { Word } from '../storage/types'
+import { HanziText, PinyinText } from '../components/PinyinText'
 
 const fold = (s: string) => stripTones(s.toLowerCase()).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, '')
 
@@ -106,10 +107,10 @@ export default function WordsPage() {
                     <input type="checkbox" className="accent-red-600" checked={selected.has(w.id)} onChange={() => toggle(w.id)} aria-label={`Chọn ${w.hanzi}`} />
                   </td>
                   <td className="px-3 py-2">
-                    <span className="font-han text-2xl">{w.hanzi}</span>
+                    <HanziText className="text-2xl" hanzi={w.hanzi} pinyin={w.pinyin} />
                   </td>
                   <td className="px-3 py-2">
-                    <div className="text-red-600">{w.pinyin}</div>
+                    <PinyinText text={w.pinyin} />
                     <div className="text-slate-500 sm:hidden">{w.meaning_vi}</div>
                   </td>
                   <td className="hidden px-3 py-2 text-slate-700 sm:table-cell">{w.meaning_vi}</td>

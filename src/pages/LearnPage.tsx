@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, PenLine, Shuffle, Volume2, Eye, EyeOff } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PenLine, Shuffle, Volume2 } from 'lucide-react'
 import { useWords } from '../contexts/WordsContext'
 import { useSettings } from '../contexts/SettingsContext'
 import LessonSelect from '../components/LessonSelect'
@@ -8,6 +8,11 @@ import HanziStroke from '../components/HanziStroke'
 import Modal from '../components/Modal'
 import { ALL_LESSONS, filterByLesson, shuffle } from '../lib/words'
 import { speak, speechSupported } from '../lib/speech'
+import { HanziText, PinyinText } from '../components/PinyinText'
+
+/** Mức hỗ trợ: hiện hết / ẩn pinyin / ẩn nghĩa / chỉ hiện chữ Hán */
+type Hide = 'none' | 'pinyin' | 'meaning' | 'both'
+const HIDE_KEY = 'hocpinyin:learn-hide'
 
 export default function LearnPage() {
   const { words } = useWords()
@@ -16,7 +21,13 @@ export default function LearnPage() {
   const [order, setOrder] = useState<string[] | null>(null) // id theo thứ tự đã xáo
   const [index, setIndex] = useState(0)
   const [showStroke, setShowStroke] = useState(false)
-  const [hideAnswer, setHideAnswer] = useState(false)
+  const [hide, setHideState] = useState<Hide>(() => (localStorage.getItem(HIDE_KEY) as Hide) || 'none')
+  const setHide = (h: Hide) => {
+    localStorage.setItem(HIDE_KEY, h)
+    setHideState(h)
+    setRevealed(false)
+  }
+  const hideAnswer = hide !== 'none'
   const [revealed, setRevealed] = useState(false)
 
   const list = useMemo(() => {
@@ -53,6 +64,8 @@ export default function LearnPage() {
   if (!words.length) return <EmptyState />
 
   const showDetails = !hideAnswer || revealed
+  const showPinyin = showDetails || hide === 'meaning'
+  const showMeaning = showDetails || hide === 'pinyin'
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -78,9 +91,12 @@ export default function LearnPage() {
         >
           <Shuffle size={16} /> {order ? 'Đã xáo' : 'Xáo trộn'}
         </button>
-        <button type="button" className="btn-secondary" onClick={() => { setHideAnswer(!hideAnswer); setRevealed(false) }} title="Ẩn/hiện pinyin và nghĩa">
-          {hideAnswer ? <EyeOff size={16} /> : <Eye size={16} />} {hideAnswer ? 'Đang ẩn' : 'Hiện hết'}
-        </button>
+        <select className="input w-auto" value={hide} onChange={(e) => setHide(e.target.value as Hide)} aria-label="Mức hỗ trợ">
+          <option value="none">Hiện tất cả</option>
+          <option value="pinyin">Ẩn pinyin</option>
+          <option value="meaning">Ẩn nghĩa</option>
+          <option value="both">Chỉ hiện chữ Hán</option>
+        </select>
       </div>
 
       {word ? (
@@ -90,14 +106,17 @@ export default function LearnPage() {
             onClick={() => (hideAnswer && !revealed ? setRevealed(true) : undefined)}
           >
             {word.lesson && <span className="rounded-full bg-slate-100 px-3 py-0.5 text-xs text-slate-500">{word.lesson}</span>}
-            <div className="font-han text-7xl leading-tight font-medium text-slate-900 sm:text-8xl">{word.hanzi}</div>
-            {showDetails ? (
-              <>
-                <div className="text-2xl font-medium text-red-600">{word.pinyin}</div>
-                <div className="text-lg text-slate-700">{word.meaning_vi}</div>
-              </>
+            {showPinyin ? (
+              <HanziText hanzi={word.hanzi} pinyin={word.pinyin} className="text-7xl leading-tight font-medium text-slate-900 sm:text-8xl" />
             ) : (
-              <div className="text-sm text-slate-400">Chạm (hoặc Space) để xem pinyin và nghĩa</div>
+              <div className="font-han text-7xl leading-tight font-medium text-slate-900 sm:text-8xl">{word.hanzi}</div>
+            )}
+            {showPinyin && <PinyinText text={word.pinyin} className="text-2xl font-medium" />}
+            {showMeaning && <div className="text-lg text-slate-700">{word.meaning_vi}</div>}
+            {!showDetails && (
+              <div className="text-sm text-slate-400">
+                Chạm (hoặc Space) để xem {hide === 'pinyin' ? 'pinyin' : hide === 'meaning' ? 'nghĩa' : 'pinyin và nghĩa'}
+              </div>
             )}
             <div className="mt-2 flex gap-2">
               {speechSupported && (

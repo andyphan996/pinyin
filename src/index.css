@@ -12,31 +12,32 @@ body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }
 
-@utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition
-    disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500;
-}
-@utility btn-primary {
-  @apply btn bg-red-600 text-white hover:bg-red-700;
-}
-@utility btn-secondary {
-  @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
-}
-@utility btn-ghost {
-  @apply btn text-slate-600 hover:bg-slate-100;
-}
-@utility btn-danger {
-  @apply btn bg-white border border-red-200 text-red-600 hover:bg-red-50;
-}
-@utility input {
-  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none transition
-    focus:border-red-400 focus:ring-2 focus:ring-red-100 sm:text-sm;
-}
-@utility card {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
-}
-@utility label {
-  @apply mb-1 block text-sm font-medium text-slate-600;
+/* Class dùng chung đặt trong lớp components để các class tiện ích (màu trạng thái…) luôn đè được */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 bg-red-600 text-white hover:bg-red-700;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 text-slate-600 hover:bg-slate-100;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 border border-red-200 bg-white text-red-600 hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-100 sm:text-sm;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-600;
+  }
 }
 
 .font-han {

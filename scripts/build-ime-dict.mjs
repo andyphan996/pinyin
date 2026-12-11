@@ -54,3 +54,11 @@ lines.sort((a, b) => Number(b.split('\t')[2]) - Number(a.split('\t')[2]))
 const out = lines.map((l) => l.split('\t').slice(0, 2).join('\t')).join('\n') + '\n'
 writeFileSync(new URL('../src/data/ime-dict.txt', import.meta.url), out)
 console.log(`Đã ghi ${lines.length} mục (${chars.length} chữ đơn, ${Math.min(words.length, MAX_WORDS)} từ), ${(out.length / 1024).toFixed(0)} KB`)
+
+// Danh sách âm tiết pinyin (không dấu, ü viết là v) – dùng để tách âm tiết khi tô màu thanh điệu
+const syl = new Set(lines.map((l) => l.split('\t')).filter(([w]) => [...w].length === 1).map(([, p]) => p.replace(/\d/g, '').replace(/ü/g, 'v')))
+writeFileSync(
+  new URL('../src/data/syllables.ts', import.meta.url),
+  `// Tạo tự động bởi scripts/build-ime-dict.mjs – không sửa tay\nexport const SYLLABLES = '${[...syl].sort().join(' ')}'.split(' ')\n`,
+)
+console.log(`Đã ghi ${syl.size} âm tiết`)
