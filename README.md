@@ -144,6 +144,24 @@ Bấm **“Tải file mẫu”** ở trang *Nhập* để có file `.xlsx` mẫu
 3. App tải dữ liệu qua endpoint `gviz/tq?tqx=out:csv`. Nếu Google cho phép tải cả file, app sẽ hiện danh sách sheet để chọn; nếu không, bạn có thể gõ tên tab để tải sheet khác.
 4. Nếu báo lỗi quyền truy cập: kiểm tra lại bước 1, hoặc vào *Tệp → Tải xuống → Microsoft Excel (.xlsx)* rồi kéo thả file vào app.
 
+### Không có bộ gõ tiếng Trung (bàn phím tiếng Anh)?
+
+Ô **Hán tự** (khi thêm/sửa từ và trong bảng xem trước lúc nhập file) có sẵn bộ gõ pinyin:
+
+1. Gõ pinyin ngay vào ô, ví dụ `nihao`, `ni3hao3`, `lvse`, `xi'an`.
+2. Danh sách gợi ý hiện ra (từ phổ biến xếp trước). Bấm vào chữ cần chọn, hoặc dùng `↑` `↓` rồi `Space`/`Enter`.
+3. Gõ dài như `woaizhongguo` thì chọn lần lượt từng phần cho tới khi hết chữ Latin.
+4. `Esc` xoá phần pinyin đang gõ. Gõ thêm số thanh điệu (`ma3`) để lọc chính xác hơn.
+
+Pinyin sẽ tự điền theo chữ Hán đã chọn. Nếu máy đã có bộ gõ tiếng Trung thì cứ gõ như bình thường.
+
+Từ điển của bộ gõ (`src/data/ime-dict.txt`, khoảng 54.000 mục) được tạo từ danh sách tần suất từ của [jieba](https://github.com/fxsjy/jieba) (giấy phép MIT, © 2013 Sun Junyi). Pinyin của từ điển được sinh bằng pinyin-pro. Tạo lại bằng:
+
+```bash
+curl -L -o /tmp/jieba-dict.txt https://raw.githubusercontent.com/fxsjy/jieba/master/jieba/dict.txt
+node scripts/build-ime-dict.mjs /tmp/jieba-dict.txt
+```
+
 ### Luyện tập – phím tắt
 
 | Phím | Tác dụng |
@@ -189,6 +207,8 @@ supabase/migrations/001_init.sql   # bảng words + RLS + hàm cộng dồn th�
 ### Đồng bộ & offline
 
 - Mọi thay đổi được ghi ngay vào `localStorage` rồi đưa vào **hàng đợi**; có mạng thì đẩy lên Supabase, sau đó tải lại toàn bộ danh sách.
+- App tự đồng bộ khi mở, khi có mạng lại, khi quay lại tab/app và mỗi phút một lần (để thấy thay đổi từ thiết bị khác). Bấm vào trạng thái ở góc trên bên phải để đồng bộ ngay.
+- Mở app ở nhiều tab cùng trình duyệt: các tab tự nạp lại dữ liệu của nhau, không ghi đè lên nhau.
 - ID từ vựng được tạo ở máy (UUID) nên thêm từ khi offline vẫn được.
 - Thống kê đúng/sai gửi dạng **cộng thêm** qua hàm `apply_word_stats`, nên luyện trên 2 thiết bị (kể cả offline) rồi đồng bộ cũng không ghi đè lẫn nhau.
 - Sửa nội dung cùng một từ trên 2 thiết bị: bản đồng bộ sau cùng sẽ thắng.
@@ -209,4 +229,6 @@ npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
 npm test
 ```
 
-Có test cho: so khớp pinyin (`src/lib/pinyin.test.ts`), đọc file & nhận diện cột (`src/lib/importer.test.ts`), lớp lưu trữ/đồng bộ offline (`src/storage/repository.test.ts`).
+Có test cho: so khớp pinyin (`src/lib/pinyin.test.ts`), đọc file & nhận diện cột (`src/lib/importer.test.ts`), bộ gõ pinyin (`src/lib/ime.test.ts`), lớp lưu trữ/đồng bộ offline (`src/storage/repository.test.ts`).
+
+`src/storage/repository.integration.test.ts` chạy lớp đồng bộ với `supabase-js` thật trên Postgres + PostgREST đã chạy file migration. Các kịch bản gồm: 2 thiết bị cùng tài khoản, luyện offline, RLS giữa 2 tài khoản, hơn 1000 từ. Test này mặc định bị bỏ qua; muốn chạy thì đặt `SUPABASE_TEST_URL` và `SUPABASE_TEST_JWT_SECRET` (xem đầu file).

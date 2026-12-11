@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { emptyQueue, loadCache, queueSize, saveCache, type CacheData } from './localCache'
+import { cacheKey, emptyQueue, loadCache, queueSize, saveCache, type CacheData } from './localCache'
 import type { RepoSnapshot, SyncState, Word, WordContent } from './types'
 
 const CONTENT_COLUMNS = 'id,user_id,hanzi,pinyin,meaning_vi,lesson,correct_count,wrong_count,last_reviewed_at,created_at'
@@ -42,17 +42,41 @@ export class WordRepository {
     this.data = loadCache(userId)
     this.syncState = client ? (navigator.onLine ? 'idle' : 'offline') : 'local-only'
     this.snapshot = this.buildSnapshot()
-    if (client) {
-      window.addEventListener('online', this.handleOnline)
-      window.addEventListener('offline', this.handleOffline)
-    }
   }
 
-  dispose() {
-    window.removeEventListener('online', this.handleOnline)
-    window.removeEventListener('offline', this.handleOffline)
-    if (this.timer) clearTimeout(this.timer)
-    this.listeners.clear()
+  /**
+   * Bắt đầu tự đồng bộ: khi mở app, khi có mạng lại, khi quay lại tab/app và định kỳ mỗi phút
+   * (để thấy thay đổi từ thiết bị khác). Trả về hàm dừng.
+   */
+  start(): () => void {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void this.sync()
+    }
+    // Tab khác của cùng trình duyệt vừa ghi cache → nạp lại để không ghi đè lên nhau
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== cacheKey(this.userId) || !e.newValue) return
+      this.data = loadCache(this.userId)
+      this.emit()
+    }
+    window.addEventListener('storage', onStorage)
+    if (!this.client) return () => window.removeEventListener('storage', onStorage)
+
+    window.addEventListener('online', this.handleOnline)
+    window.addEventListener('offline', this.handleOffline)
+    document.addEventListener('visibilitychange', onVisible)
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') void this.sync()
+    }, 60_000)
+    void this.sync()
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('online', this.handleOnline)
+      window.removeEventListener('offline', this.handleOffline)
+      document.removeEventListener('visibilitychange', onVisible)
+      clearInterval(interval)
+      if (this.timer) clearTimeout(this.timer)
+      this.timer = null
+    }
   }
 
   // ---------- Đăng ký theo dõi (dùng với useSyncExternalStore) ----------
@@ -147,7 +171,7 @@ export class WordRepository {
     for (const id of ids) {
       delete this.data.queue.upserts[id]
       delete this.data.queue.stats[id]
-      if (!this.data.queue.deletes.includes(id)) this.data.queue.deletes.push(id)
+      if (this.client && !this.data.queue.deletes.includes(id)) this.data.queue.deletes.push(id)
     }
     this.persist()
   }
@@ -166,8 +190,10 @@ export class WordRepository {
     this.data.words = this.data.words.map((w) => {
       const d = byId.get(w.id)
       if (!d) return w
-      const prev = this.data.queue.stats[w.id] ?? { correct: 0, wrong: 0, reviewed_at: now }
-      this.data.queue.stats[w.id] = { correct: prev.correct + d.c, wrong: prev.wrong + d.w, reviewed_at: now }
+      if (this.client) {
+        const prev = this.data.queue.stats[w.id] ?? { correct: 0, wrong: 0, reviewed_at: now }
+        this.data.queue.stats[w.id] = { correct: prev.correct + d.c, wrong: prev.wrong + d.w, reviewed_at: now }
+      }
       return { ...w, correct_count: w.correct_count + d.c, wrong_count: w.wrong_count + d.w, last_reviewed_at: now }
     })
     this.persist()
